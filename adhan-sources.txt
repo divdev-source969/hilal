@@ -1,0 +1,7 @@
+# Direct MP3 links for the built-in adhan sounds. The workflow downloads each one
+# into app/src/main/res/raw when the build runs. Format: <name> <url>
+# Only use files you have the right to distribute (check each license).
+# Leave a line empty to keep the placeholder tune for that sound.
+adhan_1
+adhan_2
+adhan_3
