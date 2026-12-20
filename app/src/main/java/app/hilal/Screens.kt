@@ -133,9 +133,10 @@ fun TodayScreen(vm: HilalVM) {
                 Text(vm.status.ifBlank { "No prayer times" }, fontSize = 16.sp, color = Color.White)
             } else {
                 Text("Next prayer: ${next.name} at ${next.time}", fontSize = 16.sp, color = Color.White.copy(alpha = 0.8f))
-                val d = Duration.between(now, next.at)
+                // Duration.toMinutesPart()/toSecondsPart() need API 31; compute manually for Android 11.
+                val total = Duration.between(now, next.at).seconds.coerceAtLeast(0L)
                 Text(
-                    String.format(Locale.ENGLISH, "%02d:%02d:%02d", d.toHours(), d.toMinutesPart(), d.toSecondsPart()),
+                    String.format(Locale.ENGLISH, "%02d:%02d:%02d", total / 3600, (total % 3600) / 60, total % 60),
                     fontSize = 46.sp,
                     fontWeight = FontWeight.Light,
                     color = Color.White,
