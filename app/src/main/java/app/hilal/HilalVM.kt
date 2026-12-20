@@ -2,6 +2,7 @@ package app.hilal
 
 import android.app.Application
 import android.content.Context
+import android.net.Uri
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -80,6 +81,37 @@ class HilalVM(private val app: Application) : AndroidViewModel(app) {
     fun finishSetup() {
         prefs.edit().putBoolean("setup_done", true).apply()
         setupDone = true
+    }
+
+    /** "preset:<id>" for a built-in sound, or "custom" for the imported file. */
+    var adhanChoice by mutableStateOf(prefs.getString("adhan_choice", "preset:1") ?: "preset:1")
+        private set
+    var hasCustom by mutableStateOf(customAdhanFile(app).exists())
+        private set
+
+    fun chooseAdhan(choice: String) {
+        prefs.edit().putString("adhan_choice", choice).apply()
+        adhanChoice = choice
+    }
+
+    /** Copies a sound the user picked into the app's own storage, then selects it. */
+    fun importCustom(uri: Uri) {
+        viewModelScope.launch {
+            val ok = withContext(Dispatchers.IO) {
+                try {
+                    app.contentResolver.openInputStream(uri)?.use { input ->
+                        customAdhanFile(app).outputStream().use { out -> input.copyTo(out) }
+                    }
+                    true
+                } catch (_: Exception) {
+                    false
+                }
+            }
+            if (ok) {
+                hasCustom = true
+                chooseAdhan("custom")
+            }
+        }
     }
 
     fun saveAdhan(url: String) {

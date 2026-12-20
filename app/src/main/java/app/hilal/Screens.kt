@@ -1,6 +1,8 @@
 package app.hilal
 
 import android.app.Activity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
@@ -335,8 +337,16 @@ fun QiblaScreen(vm: HilalVM) {
 fun SettingsScreen(vm: HilalVM) {
     val ctx = LocalContext.current
     var url by remember(vm.adhanUrl) { mutableStateOf(vm.adhanUrl) }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) vm.importCustom(uri)
+    }
 
-    Column(Modifier.fillMaxSize().padding(16.dp)) {
+    Column(
+        Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp)
+    ) {
         Text(stringResource(R.string.settings_language), fontSize = 20.sp, color = Color.White)
         Spacer(Modifier.height(10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -363,13 +373,32 @@ fun SettingsScreen(vm: HilalVM) {
         Spacer(Modifier.height(18.dp))
         Text(stringResource(R.string.settings_city), fontSize = 20.sp, color = Color.White)
         Spacer(Modifier.height(10.dp))
-        LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            itemsIndexed(CITIES) { i, c ->
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            CITIES.forEachIndexed { i, c ->
                 SelectRow(c.display, selected = i == vm.cityIndex) { vm.selectCity(i) }
             }
         }
 
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(18.dp))
+        Text(stringResource(R.string.settings_sound), fontSize = 20.sp, color = Color.White)
+        Spacer(Modifier.height(10.dp))
+        GlassPill(stringResource(R.string.settings_import), Modifier.fillMaxWidth()) {
+            picker.launch(arrayOf("audio/*"))
+        }
+        Spacer(Modifier.height(8.dp))
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            ADHAN_PRESETS.forEach { p ->
+                val id = "preset:${p.id}"
+                SelectRow(stringResource(p.label), selected = vm.adhanChoice == id) { vm.chooseAdhan(id) }
+            }
+            if (vm.hasCustom) {
+                SelectRow(stringResource(R.string.settings_custom), selected = vm.adhanChoice == "custom") {
+                    vm.chooseAdhan("custom")
+                }
+            }
+        }
+
+        Spacer(Modifier.height(18.dp))
         Text(stringResource(R.string.settings_adhan), fontSize = 14.sp, color = Color.White)
         Spacer(Modifier.height(8.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {

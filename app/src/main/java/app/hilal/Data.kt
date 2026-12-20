@@ -1,6 +1,7 @@
 package app.hilal
 
 import android.content.Context
+import java.io.File
 import java.time.LocalDate
 
 data class City(val display: String, val api: String)
@@ -68,6 +69,18 @@ val CITIES: List<City> = listOf(
 )
 
 val PRAYERS = listOf("Fajr", "Dhuhr", "Asr", "Maghrib", "Isha")
+
+/** Built-in adhan sounds shipped in res/raw. [id] is stored as "preset:<id>" in the settings. */
+data class AdhanPreset(val id: String, val label: Int, val raw: Int)
+
+val ADHAN_PRESETS = listOf(
+    AdhanPreset("1", R.string.adhan_1, R.raw.adhan_1),
+    AdhanPreset("2", R.string.adhan_2, R.raw.adhan_2),
+    AdhanPreset("3", R.string.adhan_3, R.raw.adhan_3),
+)
+
+/** Where a sound the user imported is kept. */
+fun customAdhanFile(ctx: Context): File = File(ctx.filesDir, "custom_adhan.mp3")
 
 /** The translated label for a prayer key used in the data ("Fajr", "Sunrise", ...). */
 fun prayerRes(key: String): Int = when (key) {

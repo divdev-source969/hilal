@@ -20,8 +20,8 @@
 
     <string name="settings_city">المدينة</string>
     <string name="settings_language">اللغة</string>
-    <string name="settings_adhan">رابط صوت الأذان (اختياري، ملف mp3 تملك حق استخدامه)</string>
-    <string name="settings_adhan_note">اتركه فارغاً لتشغيل الأذان المدمج عند كل وقت صلاة.</string>
+    <string name="settings_adhan">رابط عبر الإنترنت (اختياري، يتجاوز الصوت أعلاه)</string>
+    <string name="settings_adhan_note">اتركه فارغاً لتشغيل الصوت المختار أعلاه.</string>
     <string name="save">حفظ</string>
     <string name="test">تجربة</string>
 
@@ -44,4 +44,11 @@
     <string name="notif_channel_desc">تنبيهات أوقات الصلاة</string>
     <string name="notif_title">%1$s · %2$s</string>
     <string name="notif_text">حان وقت %1$s</string>
+
+    <string name="adhan_1">الصوت 1</string>
+    <string name="adhan_2">الصوت 2</string>
+    <string name="adhan_3">الصوت 3</string>
+    <string name="settings_sound">صوت الأذان</string>
+    <string name="settings_import">استيراد ملف mp3 خاص بك</string>
+    <string name="settings_custom">ملف mp3 المستورد</string>
 </resources>

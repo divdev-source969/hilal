@@ -20,8 +20,8 @@
 
     <string name="settings_city">City</string>
     <string name="settings_language">Language</string>
-    <string name="settings_adhan">Adhan audio link (optional, an mp3 you have the right to use)</string>
-    <string name="settings_adhan_note">Leave it empty to play the built-in adhan at each prayer time.</string>
+    <string name="settings_adhan">Online link (optional, overrides the sound above)</string>
+    <string name="settings_adhan_note">Leave it empty to play the sound you picked above.</string>
     <string name="save">Save</string>
     <string name="test">Test</string>
 
@@ -44,4 +44,11 @@
     <string name="notif_channel_desc">Prayer time alerts</string>
     <string name="notif_title">%1$s · %2$s</string>
     <string name="notif_text">It\'s time for %1$s</string>
+
+    <string name="adhan_1">Sound 1</string>
+    <string name="adhan_2">Sound 2</string>
+    <string name="adhan_3">Sound 3</string>
+    <string name="settings_sound">Adhan sound</string>
+    <string name="settings_import">Import your own mp3</string>
+    <string name="settings_custom">Your imported mp3</string>
 </resources>

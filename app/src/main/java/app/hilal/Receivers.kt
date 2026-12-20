@@ -84,12 +84,18 @@ object AdhanPlayer {
                     .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
                     .build()
             )
-            if (url.isBlank()) {
-                ctx.resources.openRawResourceFd(R.raw.adhan).use { fd ->
-                    mp.setDataSource(fd.fileDescriptor, fd.startOffset, fd.length)
+            val choice = ctx.getSharedPreferences("hilal", Context.MODE_PRIVATE)
+                .getString("adhan_choice", "preset:1") ?: "preset:1"
+            val imported = customAdhanFile(ctx)
+            when {
+                url.isNotBlank() -> mp.setDataSource(url)
+                choice == "custom" && imported.exists() -> mp.setDataSource(imported.absolutePath)
+                else -> {
+                    val raw = ADHAN_PRESETS.firstOrNull { "preset:${it.id}" == choice }?.raw ?: ADHAN_PRESETS[0].raw
+                    ctx.resources.openRawResourceFd(raw).use { fd ->
+                        mp.setDataSource(fd.fileDescriptor, fd.startOffset, fd.length)
+                    }
                 }
-            } else {
-                mp.setDataSource(url)
             }
             mp.setOnPreparedListener { it.start() }
             mp.setOnCompletionListener {

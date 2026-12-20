@@ -20,8 +20,8 @@
 
     <string name="settings_city">Ville</string>
     <string name="settings_language">Langue</string>
-    <string name="settings_adhan">Lien audio de l\'adhan (facultatif, un mp3 que vous avez le droit d\'utiliser)</string>
-    <string name="settings_adhan_note">Laissez vide pour jouer l\'adhan intégré à chaque heure de prière.</string>
+    <string name="settings_adhan">Lien en ligne (facultatif, remplace le son ci-dessus)</string>
+    <string name="settings_adhan_note">Laissez vide pour jouer le son choisi ci-dessus.</string>
     <string name="save">Enregistrer</string>
     <string name="test">Tester</string>
 
@@ -44,4 +44,11 @@
     <string name="notif_channel_desc">Alertes des heures de prière</string>
     <string name="notif_title">%1$s · %2$s</string>
     <string name="notif_text">C\'est l\'heure de %1$s</string>
+
+    <string name="adhan_1">Son 1</string>
+    <string name="adhan_2">Son 2</string>
+    <string name="adhan_3">Son 3</string>
+    <string name="settings_sound">Son de l\'adhan</string>
+    <string name="settings_import">Importer votre propre mp3</string>
+    <string name="settings_custom">Votre mp3 importé</string>
 </resources>
