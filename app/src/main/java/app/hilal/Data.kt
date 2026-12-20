@@ -74,9 +74,9 @@ val PRAYERS = listOf("Fajr", "Dhuhr", "Asr", "Maghrib", "Isha")
 data class AdhanPreset(val id: String, val label: Int, val raw: Int)
 
 val ADHAN_PRESETS = listOf(
-    AdhanPreset("1", R.string.adhan_1, R.raw.adhan_1),
-    AdhanPreset("2", R.string.adhan_2, R.raw.adhan_2),
-    AdhanPreset("3", R.string.adhan_3, R.raw.adhan_3),
+    AdhanPreset("1", R.string.adhan_1_name, R.raw.adhan_1),
+    AdhanPreset("2", R.string.adhan_2_name, R.raw.adhan_2),
+    AdhanPreset("3", R.string.adhan_3_name, R.raw.adhan_3),
 )
 
 /** Where a sound the user imported is kept. */

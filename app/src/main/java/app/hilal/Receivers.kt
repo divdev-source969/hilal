@@ -73,7 +73,16 @@ object Notifier {
 object AdhanPlayer {
     private var player: MediaPlayer? = null
 
-    fun play(ctx: Context, url: String) {
+    /** At prayer time: the online link if one is saved, otherwise the sound the user chose. */
+    fun play(ctx: Context, url: String) = start(ctx, url, currentChoice(ctx))
+
+    /** One-click test of a single sound. [choice] is "preset:<id>" or "custom". */
+    fun preview(ctx: Context, choice: String) = start(ctx, "", choice)
+
+    private fun currentChoice(ctx: Context): String =
+        ctx.getSharedPreferences("hilal", Context.MODE_PRIVATE).getString("adhan_choice", "preset:1") ?: "preset:1"
+
+    private fun start(ctx: Context, url: String, choice: String) {
         try {
             player?.release()
             player = null
@@ -84,8 +93,6 @@ object AdhanPlayer {
                     .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
                     .build()
             )
-            val choice = ctx.getSharedPreferences("hilal", Context.MODE_PRIVATE)
-                .getString("adhan_choice", "preset:1") ?: "preset:1"
             val imported = customAdhanFile(ctx)
             when {
                 url.isNotBlank() -> mp.setDataSource(url)

@@ -51,4 +51,6 @@
     <string name="settings_sound">Adhan sound</string>
     <string name="settings_import">Import your own mp3</string>
     <string name="settings_custom">Your imported mp3</string>
+    <string name="show_more">Show more</string>
+    <string name="show_less">Show less</string>
 </resources>

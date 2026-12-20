@@ -9,8 +9,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -43,10 +43,12 @@ fun OnboardingScreen(vm: HilalVM) {
             Spacer(Modifier.height(6.dp))
             Text(stringResource(R.string.onb_city_sub), fontSize = 14.sp, color = Color.White.copy(alpha = 0.6f))
             Spacer(Modifier.height(16.dp))
-            LazyColumn(Modifier.weight(1f), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
-                itemsIndexed(CITIES) { i, c ->
-                    SelectRow(c.display, selected = i == pickedCity) { pickedCity = i }
-                }
+            Column(
+                Modifier
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState())
+            ) {
+                CityList(selected = pickedCity, onPick = { pickedCity = it })
             }
             Spacer(Modifier.height(12.dp))
             GlassPill(stringResource(R.string.continue_label), Modifier.fillMaxWidth()) {

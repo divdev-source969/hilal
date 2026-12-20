@@ -331,6 +331,41 @@ fun QiblaScreen(vm: HilalVM) {
     }
 }
 
+/** The wilaya list: the first 10, with Show more / Show less at the bottom. */
+@Composable
+internal fun CityList(selected: Int, onPick: (Int) -> Unit) {
+    var all by remember { mutableStateOf(false) }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        val shown = if (all) CITIES else CITIES.take(10)
+        shown.forEachIndexed { i, c ->
+            SelectRow(c.display, selected = i == selected) { onPick(i) }
+        }
+        GlassPill(stringResource(if (all) R.string.show_less else R.string.show_more), Modifier.fillMaxWidth()) {
+            all = !all
+        }
+    }
+}
+
+/** A sound choice with a one-click test button beside it. */
+@Composable
+internal fun SoundRow(label: String, selected: Boolean, testLabel: String, onSelect: () -> Unit, onTest: () -> Unit) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier
+                .weight(1f)
+                .glass(RoundedCornerShape(18.dp), Color.White, if (selected) 0.22f else 0.07f)
+                .clickable(onClick = onSelect)
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(label, fontSize = 17.sp, color = Color.White)
+            if (selected) Text("✓", fontSize = 17.sp, color = Color.White)
+        }
+        Spacer(Modifier.width(8.dp))
+        GlassPill("▶ $testLabel", onClick = onTest)
+    }
+}
+
 // ----------------------------------------------------------------- Settings
 
 @Composable
@@ -373,11 +408,7 @@ fun SettingsScreen(vm: HilalVM) {
         Spacer(Modifier.height(18.dp))
         Text(stringResource(R.string.settings_city), fontSize = 20.sp, color = Color.White)
         Spacer(Modifier.height(10.dp))
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            CITIES.forEachIndexed { i, c ->
-                SelectRow(c.display, selected = i == vm.cityIndex) { vm.selectCity(i) }
-            }
-        }
+        CityList(selected = vm.cityIndex, onPick = { vm.selectCity(it) })
 
         Spacer(Modifier.height(18.dp))
         Text(stringResource(R.string.settings_sound), fontSize = 20.sp, color = Color.White)
@@ -389,12 +420,22 @@ fun SettingsScreen(vm: HilalVM) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             ADHAN_PRESETS.forEach { p ->
                 val id = "preset:${p.id}"
-                SelectRow(stringResource(p.label), selected = vm.adhanChoice == id) { vm.chooseAdhan(id) }
+                SoundRow(
+                    label = stringResource(p.label),
+                    selected = vm.adhanChoice == id,
+                    testLabel = stringResource(R.string.test),
+                    onSelect = { vm.chooseAdhan(id) },
+                    onTest = { AdhanPlayer.preview(ctx.applicationContext, id) },
+                )
             }
             if (vm.hasCustom) {
-                SelectRow(stringResource(R.string.settings_custom), selected = vm.adhanChoice == "custom") {
-                    vm.chooseAdhan("custom")
-                }
+                SoundRow(
+                    label = stringResource(R.string.settings_custom),
+                    selected = vm.adhanChoice == "custom",
+                    testLabel = stringResource(R.string.test),
+                    onSelect = { vm.chooseAdhan("custom") },
+                    onTest = { AdhanPlayer.preview(ctx.applicationContext, "custom") },
+                )
             }
         }
 

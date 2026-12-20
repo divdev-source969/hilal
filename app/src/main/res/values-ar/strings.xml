@@ -51,4 +51,6 @@
     <string name="settings_sound">صوت الأذان</string>
     <string name="settings_import">استيراد ملف mp3 خاص بك</string>
     <string name="settings_custom">ملف mp3 المستورد</string>
+    <string name="show_more">عرض المزيد</string>
+    <string name="show_less">عرض أقل</string>
 </resources>

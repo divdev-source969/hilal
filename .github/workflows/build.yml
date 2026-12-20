@@ -26,7 +26,7 @@ jobs:
           gradle-version: 8.9
 
       - name: Fetch adhan sounds into res/raw
-        run: bash scripts/fetch-adhan.sh
+        run: python3 scripts/fetch_adhan.py
 
       - name: Build release APK
         run: gradle --no-daemon assembleRelease

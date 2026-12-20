@@ -51,4 +51,6 @@
     <string name="settings_sound">Son de l\'adhan</string>
     <string name="settings_import">Importer votre propre mp3</string>
     <string name="settings_custom">Votre mp3 importé</string>
+    <string name="show_more">Afficher plus</string>
+    <string name="show_less">Afficher moins</string>
 </resources>
