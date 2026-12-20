@@ -44,13 +44,25 @@
     <string name="notif_channel_desc">تنبيهات أوقات الصلاة</string>
     <string name="notif_title">%1$s · %2$s</string>
     <string name="notif_text">حان وقت %1$s</string>
-
-    <string name="adhan_1">الصوت 1</string>
-    <string name="adhan_2">الصوت 2</string>
-    <string name="adhan_3">الصوت 3</string>
     <string name="settings_sound">صوت الأذان</string>
     <string name="settings_import">استيراد ملف mp3 خاص بك</string>
     <string name="settings_custom">ملف mp3 المستورد</string>
     <string name="show_more">عرض المزيد</string>
     <string name="show_less">عرض أقل</string>
+
+    <string name="adhan_1_name">Adhan 1</string>
+    <string name="adhan_2_name">Adhan 2</string>
+    <string name="adhan_3_name">Adhan 3</string>
+    <string name="adhan_4_name">Adhan 4</string>
+    <string name="adhan_5_name">Adhan 5</string>
+
+    <string name="adhan_error">تعذر تشغيل هذا الصوت. جرّب صوتاً آخر.</string>
+    <string name="import_error">هذا الملف ليس ملفاً صوتياً صالحاً. لم يتغير شيء.</string>
+    <string name="url_error">يجب أن يبدأ الرابط بـ http:// أو https://</string>
+    <string name="exact_title">المنبهات الدقيقة متوقفة</string>
+    <string name="exact_body">قد ترن منبهات الصلاة متأخرة. اسمح بالمنبهات الدقيقة ليُرفع الأذان في وقته.</string>
+    <string name="exact_button">السماح بالمنبهات الدقيقة</string>
+    <string name="notif_off_body">الإشعارات متوقفة، لن تظهر تنبيهات الصلاة.</string>
+    <string name="notif_button">فتح إعدادات الإشعارات</string>
+    <string name="qibla_no_sensor">هذا الهاتف لا يحتوي على مستشعر بوصلة، لذلك لا يمكن عرض اتجاه القبلة.</string>
 </resources>

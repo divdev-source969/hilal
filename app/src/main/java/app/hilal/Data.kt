@@ -73,10 +73,13 @@ val PRAYERS = listOf("Fajr", "Dhuhr", "Asr", "Maghrib", "Isha")
 /** Built-in adhan sounds shipped in res/raw. [id] is stored as "preset:<id>" in the settings. */
 data class AdhanPreset(val id: String, val label: Int, val raw: Int)
 
+/** The five built-in recordings (from the Athan-MP3 collection). */
 val ADHAN_PRESETS = listOf(
     AdhanPreset("1", R.string.adhan_1_name, R.raw.adhan_1),
     AdhanPreset("2", R.string.adhan_2_name, R.raw.adhan_2),
     AdhanPreset("3", R.string.adhan_3_name, R.raw.adhan_3),
+    AdhanPreset("4", R.string.adhan_4_name, R.raw.adhan_4),
+    AdhanPreset("5", R.string.adhan_5_name, R.raw.adhan_5),
 )
 
 /** Where a sound the user imported is kept. */

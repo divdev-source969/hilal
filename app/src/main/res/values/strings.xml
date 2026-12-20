@@ -44,13 +44,25 @@
     <string name="notif_channel_desc">Prayer time alerts</string>
     <string name="notif_title">%1$s · %2$s</string>
     <string name="notif_text">It\'s time for %1$s</string>
-
-    <string name="adhan_1">Sound 1</string>
-    <string name="adhan_2">Sound 2</string>
-    <string name="adhan_3">Sound 3</string>
     <string name="settings_sound">Adhan sound</string>
     <string name="settings_import">Import your own mp3</string>
     <string name="settings_custom">Your imported mp3</string>
     <string name="show_more">Show more</string>
     <string name="show_less">Show less</string>
+
+    <string name="adhan_1_name">Adhan 1</string>
+    <string name="adhan_2_name">Adhan 2</string>
+    <string name="adhan_3_name">Adhan 3</string>
+    <string name="adhan_4_name">Adhan 4</string>
+    <string name="adhan_5_name">Adhan 5</string>
+
+    <string name="adhan_error">This sound could not be played. Try another one.</string>
+    <string name="import_error">That file is not a playable audio file. Nothing was changed.</string>
+    <string name="url_error">The link must start with http:// or https://</string>
+    <string name="exact_title">Exact alarms are off</string>
+    <string name="exact_body">Prayer alarms may ring late. Allow exact alarms so the adhan rings on time.</string>
+    <string name="exact_button">Allow exact alarms</string>
+    <string name="notif_off_body">Notifications are off, so prayer alerts will not show.</string>
+    <string name="notif_button">Open notification settings</string>
+    <string name="qibla_no_sensor">This phone has no compass sensor, so the Qibla direction cannot be shown.</string>
 </resources>

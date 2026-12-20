@@ -1,6 +1,10 @@
 package app.hilal
 
 import android.app.Activity
+import android.content.Intent
+import android.hardware.GeomagneticField
+import android.net.Uri
+import androidx.compose.runtime.collectAsState
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import android.hardware.Sensor
@@ -108,19 +112,6 @@ internal fun prayerName(key: String): String = stringResource(prayerRes(key))
 
 // ----------------------------------------------------------------- Today
 
-data class Next(val name: String, val time: String, val at: LocalDateTime)
-
-fun nextPrayer(days: List<DayTimes>, now: LocalDateTime): Next? {
-    for (d in days.sortedBy { it.date }) {
-        for (name in PRAYERS) {
-            val t = d.times[name] ?: continue
-            val at = LocalDateTime.of(d.date, LocalTime.parse(t))
-            if (at.isAfter(now)) return Next(name, t, at)
-        }
-    }
-    return null
-}
-
 private fun statusRes(s: LoadStatus): Int = when (s) {
     LoadStatus.LOADING -> R.string.loading
     LoadStatus.NEED_INTERNET -> R.string.need_internet
@@ -152,6 +143,10 @@ fun TodayScreen(vm: HilalVM) {
             color = Color.White,
         )
         Text(todayDay?.hijri ?: "", fontSize = 15.sp, color = Color.White.copy(alpha = 0.6f))
+        if (!vm.exactAlarms || !vm.notifOn) {
+            PermissionCard(vm)
+        }
+
         Spacer(Modifier.height(18.dp))
 
         GlassCard {
@@ -179,6 +174,36 @@ fun TodayScreen(vm: HilalVM) {
             for (name in PRAYERS + "Sunrise") {
                 TimeRow(prayerName(name), day.times[name] ?: "--:--", highlight = next?.name == name)
                 Spacer(Modifier.height(8.dp))
+            }
+        }
+    }
+}
+
+/** Shows what is stopping prayer alarms from ringing on time, with a button to fix it. */
+@Composable
+private fun PermissionCard(vm: HilalVM) {
+    val ctx = LocalContext.current
+    GlassCard {
+        if (!vm.exactAlarms) {
+            Text(stringResource(R.string.exact_title), fontSize = 16.sp, color = Color.White)
+            Spacer(Modifier.height(4.dp))
+            Text(stringResource(R.string.exact_body), fontSize = 13.sp, color = Color.White.copy(alpha = 0.7f))
+            Spacer(Modifier.height(10.dp))
+            GlassPill(stringResource(R.string.exact_button), Modifier.fillMaxWidth()) {
+                ctx.startActivity(
+                    Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${ctx.packageName}"))
+                )
+            }
+        }
+        if (!vm.notifOn) {
+            if (!vm.exactAlarms) Spacer(Modifier.height(12.dp))
+            Text(stringResource(R.string.notif_off_body), fontSize = 13.sp, color = Color.White.copy(alpha = 0.7f))
+            Spacer(Modifier.height(10.dp))
+            GlassPill(stringResource(R.string.notif_button), Modifier.fillMaxWidth()) {
+                ctx.startActivity(
+                    Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                        .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, ctx.packageName)
+                )
             }
         }
     }
@@ -255,40 +280,73 @@ fun CalendarScreen(vm: HilalVM) {
 
 // ----------------------------------------------------------------- Qibla
 
-/** Initial bearing from (lat, lng) to the Kaaba, in degrees from north. */
-fun qiblaBearing(lat: Double, lng: Double): Double {
-    val kLat = Math.toRadians(21.4225)
-    val kLng = Math.toRadians(39.8262)
-    val phi = Math.toRadians(lat)
-    val dl = kLng - Math.toRadians(lng)
-    val y = sin(dl)
-    val x = cos(phi) * tan(kLat) - sin(phi) * cos(dl)
-    return (Math.toDegrees(atan2(y, x)) + 360.0) % 360.0
-}
 
 @Composable
 fun QiblaScreen(vm: HilalVM) {
     val ctx = LocalContext.current
     var heading by remember { mutableStateOf(0f) }
+    var hasCompass by remember { mutableStateOf(true) }
+    val hasLocation = vm.lat != 0.0
+    // Magnetic north differs from true north by the local declination; the Qibla bearing is from true north.
+    val declination = if (hasLocation) {
+        GeomagneticField(vm.lat.toFloat(), vm.lng.toFloat(), 0f, System.currentTimeMillis()).declination
+    } else {
+        0f
+    }
 
-    DisposableEffect(Unit) {
+    DisposableEffect(declination) {
         val sm = ctx.getSystemService(SensorManager::class.java)
-        val sensor = sm?.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
+        // Prefer the fused rotation sensor; fall back to accelerometer + magnetometer when it is missing.
+        val rotation = sm?.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
+        val accel = sm?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
+        val mag = sm?.getDefaultSensor(Sensor.TYPE_MAGNETIC_FIELD)
+        hasCompass = rotation != null || (accel != null && mag != null)
+
         val r = FloatArray(9)
         val o = FloatArray(3)
+        var gravity: FloatArray? = null
+        var geo: FloatArray? = null
+        var smoothed = Float.NaN
         val listener = object : SensorEventListener {
             override fun onSensorChanged(e: SensorEvent) {
-                SensorManager.getRotationMatrixFromVector(r, e.values)
+                if (rotation != null) {
+                    if (e.sensor.type != Sensor.TYPE_ROTATION_VECTOR) return
+                    SensorManager.getRotationMatrixFromVector(r, e.values)
+                } else {
+                    when (e.sensor.type) {
+                        Sensor.TYPE_ACCELEROMETER -> gravity = e.values.clone()
+                        Sensor.TYPE_MAGNETIC_FIELD -> geo = e.values.clone()
+                        else -> return
+                    }
+                    val g = gravity ?: return
+                    val m = geo ?: return
+                    if (!SensorManager.getRotationMatrix(r, null, g, m)) return
+                }
                 SensorManager.getOrientation(r, o)
-                heading = ((Math.toDegrees(o[0].toDouble()) + 360.0) % 360.0).toFloat()
+                val target = ((Math.toDegrees(o[0].toDouble()).toFloat() + declination) % 360f + 360f) % 360f
+                // Smooth the needle along the shortest way round the circle, so it does not jitter.
+                smoothed = if (smoothed.isNaN()) {
+                    target
+                } else {
+                    val diff = ((target - smoothed + 540f) % 360f) - 180f
+                    ((smoothed + diff * 0.25f) % 360f + 360f) % 360f
+                }
+                heading = smoothed
             }
             override fun onAccuracyChanged(s: Sensor?, accuracy: Int) {}
         }
-        if (sm != null && sensor != null) sm.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_UI)
+        val delay = SensorManager.SENSOR_DELAY_UI
+        if (sm != null) {
+            if (rotation != null) {
+                sm.registerListener(listener, rotation, delay)
+            } else if (accel != null && mag != null) {
+                sm.registerListener(listener, accel, delay)
+                sm.registerListener(listener, mag, delay)
+            }
+        }
         onDispose { sm?.unregisterListener(listener) }
     }
 
-    val hasLocation = vm.lat != 0.0
     val qibla = if (hasLocation) qiblaBearing(vm.lat, vm.lng).toFloat() else 0f
 
     Column(
@@ -323,7 +381,7 @@ fun QiblaScreen(vm: HilalVM) {
         }
         Spacer(Modifier.height(16.dp))
         Text(
-            stringResource(R.string.qibla_hint),
+            if (hasCompass) stringResource(R.string.qibla_hint) else stringResource(R.string.qibla_no_sensor),
             fontSize = 13.sp,
             textAlign = TextAlign.Center,
             color = Color.White.copy(alpha = 0.5f),
@@ -368,9 +426,12 @@ internal fun SoundRow(label: String, selected: Boolean, testLabel: String, onSel
 
 // ----------------------------------------------------------------- Settings
 
+private val ErrorColor = Color(0xFFFF8A80)
+
 @Composable
 fun SettingsScreen(vm: HilalVM) {
     val ctx = LocalContext.current
+    val playFailed by Adhan.failed.collectAsState()
     var url by remember(vm.adhanUrl) { mutableStateOf(vm.adhanUrl) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) vm.importCustom(uri)
@@ -425,7 +486,7 @@ fun SettingsScreen(vm: HilalVM) {
                     selected = vm.adhanChoice == id,
                     testLabel = stringResource(R.string.test),
                     onSelect = { vm.chooseAdhan(id) },
-                    onTest = { AdhanPlayer.preview(ctx.applicationContext, id) },
+                    onTest = { Adhan.preview(ctx.applicationContext, id) },
                 )
             }
             if (vm.hasCustom) {
@@ -434,9 +495,18 @@ fun SettingsScreen(vm: HilalVM) {
                     selected = vm.adhanChoice == "custom",
                     testLabel = stringResource(R.string.test),
                     onSelect = { vm.chooseAdhan("custom") },
-                    onTest = { AdhanPlayer.preview(ctx.applicationContext, "custom") },
+                    onTest = { Adhan.preview(ctx.applicationContext, "custom") },
                 )
             }
+        }
+
+        if (vm.importFailed) {
+            Spacer(Modifier.height(8.dp))
+            Text(stringResource(R.string.import_error), fontSize = 13.sp, color = ErrorColor)
+        }
+        if (playFailed) {
+            Spacer(Modifier.height(8.dp))
+            Text(stringResource(R.string.adhan_error), fontSize = 13.sp, color = ErrorColor)
         }
 
         Spacer(Modifier.height(18.dp))
@@ -457,10 +527,19 @@ fun SettingsScreen(vm: HilalVM) {
             Spacer(Modifier.width(8.dp))
             GlassPill(stringResource(R.string.save)) { vm.saveAdhan(url) }
         }
+        if (vm.urlInvalid) {
+            Spacer(Modifier.height(6.dp))
+            Text(stringResource(R.string.url_error), fontSize = 13.sp, color = ErrorColor)
+        }
         Spacer(Modifier.height(8.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             GlassPill(stringResource(R.string.test)) {
-                AdhanPlayer.play(ctx.applicationContext, url.trim())
+                val clean = url.trim()
+                if (clean.isEmpty() || clean.startsWith("http://") || clean.startsWith("https://")) {
+                    Adhan.preview(ctx.applicationContext, vm.adhanChoice, clean)
+                } else {
+                    vm.saveAdhan(url) // not a web address: this shows the link error
+                }
             }
         }
         Spacer(Modifier.height(6.dp))

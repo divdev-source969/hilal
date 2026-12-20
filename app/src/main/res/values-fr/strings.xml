@@ -44,13 +44,25 @@
     <string name="notif_channel_desc">Alertes des heures de prière</string>
     <string name="notif_title">%1$s · %2$s</string>
     <string name="notif_text">C\'est l\'heure de %1$s</string>
-
-    <string name="adhan_1">Son 1</string>
-    <string name="adhan_2">Son 2</string>
-    <string name="adhan_3">Son 3</string>
     <string name="settings_sound">Son de l\'adhan</string>
     <string name="settings_import">Importer votre propre mp3</string>
     <string name="settings_custom">Votre mp3 importé</string>
     <string name="show_more">Afficher plus</string>
     <string name="show_less">Afficher moins</string>
+
+    <string name="adhan_1_name">Adhan 1</string>
+    <string name="adhan_2_name">Adhan 2</string>
+    <string name="adhan_3_name">Adhan 3</string>
+    <string name="adhan_4_name">Adhan 4</string>
+    <string name="adhan_5_name">Adhan 5</string>
+
+    <string name="adhan_error">Ce son ne peut pas être lu. Essayez-en un autre.</string>
+    <string name="import_error">Ce fichier n\'est pas un fichier audio lisible. Rien n\'a été modifié.</string>
+    <string name="url_error">Le lien doit commencer par http:// ou https://</string>
+    <string name="exact_title">Alarmes exactes désactivées</string>
+    <string name="exact_body">Les alarmes de prière peuvent sonner en retard. Autorisez les alarmes exactes pour que l\'adhan sonne à l\'heure.</string>
+    <string name="exact_button">Autoriser les alarmes exactes</string>
+    <string name="notif_off_body">Les notifications sont désactivées, les alertes de prière ne s\'afficheront pas.</string>
+    <string name="notif_button">Ouvrir les paramètres de notification</string>
+    <string name="qibla_no_sensor">Ce téléphone n\'a pas de capteur de boussole, la direction de la Qibla ne peut pas être affichée.</string>
 </resources>
