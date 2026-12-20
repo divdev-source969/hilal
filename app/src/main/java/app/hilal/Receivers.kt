@@ -62,7 +62,7 @@ object Notifier {
             .setContentText("It's time for $name")
             .setCategory(Notification.CATEGORY_ALARM)
             .setAutoCancel(true)
-            .setSilent(silent)
+            .apply { if (silent) setSound(null) }
             .build()
         try {
             nm.notify(name.hashCode(), n)
