@@ -1,8 +1,6 @@
 package app.hilal
 
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animate
-import androidx.compose.animation.core.spring
+import androidx.compose.foundation.MutatePriority
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -21,12 +19,8 @@ import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -36,14 +30,20 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
+/** One drag gesture: the finger's movement is sent to [channel] and applied to the pager inside a single scroll. */
+private class DragSession {
+    var channel: Channel<Float>? = null
+    var job: Job? = null
+}
+
 /**
- * Bottom tab bar. The glass pill follows the pages when they scroll, glides when a tab is tapped,
- * and can be dragged across the tabs with a finger. When you let go it settles on the nearest tab
- * while the pages slide to match.
+ * Bottom tab bar. Dragging the bar scrolls the pages in step with your finger, and the glass pill
+ * follows the pages. On release the pages settle on the nearest tab. Tapping a tab glides to it.
  */
 @Composable
 fun GlassTabBar(
@@ -53,10 +53,8 @@ fun GlassTabBar(
     modifier: Modifier = Modifier,
 ) {
     val scope = rememberCoroutineScope()
+    val session = remember { DragSession() }
     val count = tabs.size
-    // While dragging, the pill follows the finger in tab units (dragPos); otherwise it follows the pager.
-    var dragging by remember { mutableStateOf(false) }
-    var dragPos by remember { mutableFloatStateOf(0f) }
 
     BoxWithConstraints(
         modifier
@@ -68,31 +66,11 @@ fun GlassTabBar(
         val slot = maxWidth / count
         val slotPx = with(LocalDensity.current) { slot.toPx() }
 
-        // Settle on the nearest tab: the pill and the pages move together.
-        val finish: () -> Unit = {
-            val start = dragPos
-            val target = start.roundToInt().coerceIn(0, count - 1)
-            scope.launch {
-                coroutineScope {
-                    launch {
-                        animate(
-                            initialValue = start,
-                            targetValue = target.toFloat(),
-                            animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-                        ) { v, _ -> dragPos = v }
-                    }
-                    launch { pager.animateScrollToPage(target) }
-                }
-                dragging = false
-            }
-        }
-
-        // The offset lambda is read during layout, so moving the pill does not recompose the bar.
+        // The pill reads the pager position during layout, so it moves with the pages without recomposing.
         Box(
             Modifier
                 .offset {
-                    val p = if (dragging) dragPos else pager.currentPage + pager.currentPageOffsetFraction
-                    IntOffset((slotPx * p).roundToInt(), 0)
+                    IntOffset(((pager.currentPage + pager.currentPageOffsetFraction) * slotPx).roundToInt(), 0)
                 }
                 .width(slot)
                 .fillMaxHeight()
@@ -105,14 +83,21 @@ fun GlassTabBar(
                 .pointerInput(slotPx, count) {
                     detectHorizontalDragGestures(
                         onDragStart = {
-                            dragPos = pager.currentPage + pager.currentPageOffsetFraction
-                            dragging = true
+                            // One scroll session for the whole drag; it ends when the channel closes.
+                            val ch = Channel<Float>(Channel.UNLIMITED)
+                            session.channel = ch
+                            session.job = scope.launch {
+                                pager.scroll(MutatePriority.UserInput) {
+                                    for (delta in ch) scrollBy(delta)
+                                }
+                            }
                         },
-                        onDragEnd = { finish() },
-                        onDragCancel = { finish() },
+                        onDragEnd = { endDrag(session, scope, pager, count) },
+                        onDragCancel = { endDrag(session, scope, pager, count) },
                         onHorizontalDrag = { change, amount ->
                             change.consume()
-                            dragPos = (dragPos + amount / slotPx).coerceIn(0f, (count - 1).toFloat())
+                            // One slot of finger movement is one page, so the pill tracks the finger.
+                            session.channel?.trySend(amount / slotPx * pager.layoutInfo.pageSize)
                         },
                     )
                 },
@@ -132,5 +117,18 @@ fun GlassTabBar(
                 }
             }
         }
+    }
+}
+
+/** Ends the drag: closes the scroll session, then settles on the nearest tab. */
+private fun endDrag(session: DragSession, scope: kotlinx.coroutines.CoroutineScope, pager: PagerState, count: Int) {
+    session.channel?.close()
+    session.channel = null
+    val job = session.job
+    session.job = null
+    scope.launch {
+        job?.join()
+        val target = (pager.currentPage + pager.currentPageOffsetFraction).roundToInt().coerceIn(0, count - 1)
+        pager.animateScrollToPage(target)
     }
 }
