@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Hilal</string>
+
+    <string name="tab_today">Aujourd\'hui</string>
+    <string name="tab_calendar">Calendrier</string>
+    <string name="tab_qibla">Qibla</string>
+    <string name="tab_settings">Réglages</string>
+
+    <string name="next_prayer">Prochaine prière : %1$s à %2$s</string>
+    <string name="loading">Chargement des horaires…</string>
+    <string name="need_internet">Pas encore d\'horaires. Connectez-vous à Internet une fois.</string>
+    <string name="no_times">Pas d\'horaires</string>
+    <string name="calendar_empty">Aucun horaire pour ce mois</string>
+
+    <string name="qibla_title">Qibla</string>
+    <string name="qibla_status">%1$s° du nord · %2$s</string>
+    <string name="qibla_connect">Connectez-vous une fois pour trouver la Qibla</string>
+    <string name="qibla_hint">Tournez le téléphone jusqu\'à ce que la ligne pointe vers le haut</string>
+
+    <string name="settings_city">Ville</string>
+    <string name="settings_language">Langue</string>
+    <string name="settings_adhan">Lien audio de l\'adhan (facultatif, un mp3 que vous avez le droit d\'utiliser)</string>
+    <string name="settings_adhan_note">Laissez vide pour jouer l\'adhan intégré à chaque heure de prière.</string>
+    <string name="save">Enregistrer</string>
+    <string name="test">Tester</string>
+
+    <string name="back">Retour</string>
+    <string name="continue_label">Continuer</string>
+    <string name="start">Commencer</string>
+    <string name="onb_city_title">Dans quelle ville êtes-vous ?</string>
+    <string name="onb_city_sub">Choisissez votre wilaya. Vous pourrez la changer dans les réglages.</string>
+    <string name="onb_lang_title">Quelle langue parlez-vous ?</string>
+    <string name="onb_lang_sub">Vous pourrez la changer dans les réglages.</string>
+
+    <string name="prayer_fajr">Fajr</string>
+    <string name="prayer_sunrise">Chorouk</string>
+    <string name="prayer_dhuhr">Dhor</string>
+    <string name="prayer_asr">Asr</string>
+    <string name="prayer_maghrib">Maghreb</string>
+    <string name="prayer_isha">Icha</string>
+
+    <string name="notif_channel">Adhan</string>
+    <string name="notif_channel_desc">Alertes des heures de prière</string>
+    <string name="notif_title">%1$s · %2$s</string>
+    <string name="notif_text">C\'est l\'heure de %1$s</string>
+</resources>

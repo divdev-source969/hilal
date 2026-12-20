@@ -1,6 +1,7 @@
 package app.hilal
 
 import android.Manifest
+import android.content.Context
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -20,14 +21,23 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
+    // Apply the chosen language before any resources are read (also covers Arabic right-to-left).
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(Lang.wrap(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -39,46 +49,54 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private val TABS = listOf(
-    "🕌" to "Today",
-    "📅" to "Calendar",
-    "🧭" to "Qibla",
-    "⚙️" to "Settings",
-)
+/** Root: first-launch setup until it is finished, then the four tabs. */
+@Composable
+fun HilalApp(vm: HilalVM = viewModel()) {
+    // Keep the layout left-to-right so the tab pill and swipe order match; text still shows Arabic correctly.
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        Box(Modifier.fillMaxSize()) {
+            GreyBackground()
+            if (vm.setupDone) MainShell(vm) else OnboardingScreen(vm)
+        }
+    }
+}
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun HilalApp(vm: HilalVM = viewModel()) {
-    val pager = rememberPagerState(pageCount = { TABS.size })
+private fun MainShell(vm: HilalVM) {
+    val pager = rememberPagerState(pageCount = { 4 })
     val scope = rememberCoroutineScope()
+    val tabs = listOf(
+        "🕌" to stringResource(R.string.tab_today),
+        "📅" to stringResource(R.string.tab_calendar),
+        "🧭" to stringResource(R.string.tab_qibla),
+        "⚙️" to stringResource(R.string.tab_settings),
+    )
 
     val notifPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
     LaunchedEffect(Unit) {
         if (Build.VERSION.SDK_INT >= 33) notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
 
-    Box(Modifier.fillMaxSize()) {
-        GreyBackground()
-        Column(
-            Modifier
-                .fillMaxSize()
-                .statusBarsPadding()
-                .navigationBarsPadding()
-        ) {
-            HorizontalPager(state = pager, modifier = Modifier.weight(1f)) { page ->
-                when (page) {
-                    0 -> TodayScreen(vm)
-                    1 -> CalendarScreen(vm)
-                    2 -> QiblaScreen(vm)
-                    else -> SettingsScreen(vm)
-                }
+    Column(
+        Modifier
+            .fillMaxSize()
+            .statusBarsPadding()
+            .navigationBarsPadding()
+    ) {
+        HorizontalPager(state = pager, modifier = Modifier.weight(1f)) { page ->
+            when (page) {
+                0 -> TodayScreen(vm)
+                1 -> CalendarScreen(vm)
+                2 -> QiblaScreen(vm)
+                else -> SettingsScreen(vm)
             }
-            GlassTabBar(
-                pager = pager,
-                tabs = TABS,
-                onSelect = { scope.launch { pager.animateScrollToPage(it) } },
-                modifier = Modifier.padding(16.dp),
-            )
         }
+        GlassTabBar(
+            pager = pager,
+            tabs = tabs,
+            onSelect = { scope.launch { pager.animateScrollToPage(it) } },
+            modifier = Modifier.padding(16.dp),
+        )
     }
 }

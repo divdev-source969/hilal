@@ -1,5 +1,10 @@
 package app.hilal
 
+import android.app.Activity
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -18,7 +23,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
@@ -39,23 +43,18 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import android.hardware.Sensor
-import android.hardware.SensorEvent
-import android.hardware.SensorEventListener
-import android.hardware.SensorManager
 import kotlinx.coroutines.delay
 import java.time.Duration
-import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
-import java.util.Locale
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.roundToInt
@@ -74,7 +73,7 @@ fun GlassCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.()
 }
 
 @Composable
-private fun GlassPill(label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+internal fun GlassPill(label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Box(
         modifier
             .glass(RoundedCornerShape(50), Color.White, 0.12f)
@@ -85,6 +84,25 @@ private fun GlassPill(label: String, modifier: Modifier = Modifier, onClick: () 
         Text(label, fontSize = 15.sp, color = Color.White)
     }
 }
+
+/** A selectable glass row; shows a tick when [selected]. */
+@Composable
+internal fun SelectRow(label: String, selected: Boolean, onClick: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .glass(RoundedCornerShape(18.dp), Color.White, if (selected) 0.22f else 0.07f)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Text(label, fontSize = 17.sp, color = Color.White)
+        if (selected) Text("✓", fontSize = 17.sp, color = Color.White)
+    }
+}
+
+@Composable
+internal fun prayerName(key: String): String = stringResource(prayerRes(key))
 
 // ----------------------------------------------------------------- Today
 
@@ -99,6 +117,12 @@ fun nextPrayer(days: List<DayTimes>, now: LocalDateTime): Next? {
         }
     }
     return null
+}
+
+private fun statusRes(s: LoadStatus): Int = when (s) {
+    LoadStatus.LOADING -> R.string.loading
+    LoadStatus.NEED_INTERNET -> R.string.need_internet
+    LoadStatus.READY -> R.string.no_times
 }
 
 @Composable
@@ -121,7 +145,7 @@ fun TodayScreen(vm: HilalVM) {
     ) {
         Text(vm.city.display, fontSize = 16.sp, color = Color.White.copy(alpha = 0.6f))
         Text(
-            today.format(DateTimeFormatter.ofPattern("EEEE d MMMM yyyy", Locale.ENGLISH)),
+            today.format(DateTimeFormatter.ofPattern("EEEE d MMMM yyyy", vm.locale)),
             fontSize = 22.sp,
             color = Color.White,
         )
@@ -130,13 +154,17 @@ fun TodayScreen(vm: HilalVM) {
 
         GlassCard {
             if (next == null) {
-                Text(vm.status.ifBlank { "No prayer times" }, fontSize = 16.sp, color = Color.White)
+                Text(stringResource(statusRes(vm.status)), fontSize = 16.sp, color = Color.White)
             } else {
-                Text("Next prayer: ${next.name} at ${next.time}", fontSize = 16.sp, color = Color.White.copy(alpha = 0.8f))
+                Text(
+                    stringResource(R.string.next_prayer, prayerName(next.name), next.time),
+                    fontSize = 16.sp,
+                    color = Color.White.copy(alpha = 0.8f),
+                )
                 // Duration.toMinutesPart()/toSecondsPart() need API 31; compute manually for Android 11.
                 val total = Duration.between(now, next.at).seconds.coerceAtLeast(0L)
                 Text(
-                    String.format(Locale.ENGLISH, "%02d:%02d:%02d", total / 3600, (total % 3600) / 60, total % 60),
+                    String.format(java.util.Locale.ENGLISH, "%02d:%02d:%02d", total / 3600, (total % 3600) / 60, total % 60),
                     fontSize = 46.sp,
                     fontWeight = FontWeight.Light,
                     color = Color.White,
@@ -147,7 +175,7 @@ fun TodayScreen(vm: HilalVM) {
         Spacer(Modifier.height(18.dp))
         todayDay?.let { day ->
             for (name in PRAYERS + "Sunrise") {
-                TimeRow(name, day.times[name] ?: "--:--", highlight = next?.name == name)
+                TimeRow(prayerName(name), day.times[name] ?: "--:--", highlight = next?.name == name)
                 Spacer(Modifier.height(8.dp))
             }
         }
@@ -155,7 +183,7 @@ fun TodayScreen(vm: HilalVM) {
 }
 
 @Composable
-private fun TimeRow(name: String, time: String, highlight: Boolean) {
+private fun TimeRow(label: String, time: String, highlight: Boolean) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -163,7 +191,7 @@ private fun TimeRow(name: String, time: String, highlight: Boolean) {
             .padding(horizontal = 18.dp, vertical = 14.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        Text(name, fontSize = 17.sp, color = Color.White)
+        Text(label, fontSize = 17.sp, color = Color.White)
         Text(time, fontSize = 17.sp, color = Color.White, fontWeight = FontWeight.Light)
     }
 }
@@ -183,7 +211,7 @@ fun CalendarScreen(vm: HilalVM) {
         ) {
             GlassPill("‹") { vm.shiftMonth(-1) }
             Text(
-                month.format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH)),
+                month.format(DateTimeFormatter.ofPattern("MMMM yyyy", vm.locale)),
                 fontSize = 20.sp,
                 color = Color.White,
             )
@@ -193,7 +221,7 @@ fun CalendarScreen(vm: HilalVM) {
 
         if (rows.isEmpty()) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text("No times for this month", color = Color.White.copy(alpha = 0.5f))
+                Text(stringResource(R.string.calendar_empty), color = Color.White.copy(alpha = 0.5f))
             }
         } else {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -201,7 +229,7 @@ fun CalendarScreen(vm: HilalVM) {
                     GlassCard {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text(
-                                d.date.format(DateTimeFormatter.ofPattern("EEE d", Locale.ENGLISH)),
+                                d.date.format(DateTimeFormatter.ofPattern("EEE d", vm.locale)),
                                 fontSize = 16.sp,
                                 color = Color.White,
                             )
@@ -211,7 +239,7 @@ fun CalendarScreen(vm: HilalVM) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             for (name in PRAYERS) {
                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Text(name.take(3), fontSize = 11.sp, color = Color.White.copy(alpha = 0.6f))
+                                    Text(prayerName(name), fontSize = 11.sp, color = Color.White.copy(alpha = 0.6f))
                                     Text(d.times[name] ?: "--:--", fontSize = 14.sp, color = Color.White)
                                 }
                             }
@@ -267,9 +295,10 @@ fun QiblaScreen(vm: HilalVM) {
             .padding(20.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text("Qibla", fontSize = 22.sp, color = Color.White)
+        Text(stringResource(R.string.qibla_title), fontSize = 22.sp, color = Color.White)
         Text(
-            if (hasLocation) "${qibla.roundToInt()}° from north · ${vm.city.display}" else "Connect once to find Qibla",
+            if (hasLocation) stringResource(R.string.qibla_status, qibla.roundToInt().toString(), vm.city.display)
+            else stringResource(R.string.qibla_connect),
             fontSize = 14.sp,
             color = Color.White.copy(alpha = 0.6f),
         )
@@ -292,7 +321,7 @@ fun QiblaScreen(vm: HilalVM) {
         }
         Spacer(Modifier.height(16.dp))
         Text(
-            "Turn the phone until the line points up",
+            stringResource(R.string.qibla_hint),
             fontSize = 13.sp,
             textAlign = TextAlign.Center,
             color = Color.White.copy(alpha = 0.5f),
@@ -304,30 +333,44 @@ fun QiblaScreen(vm: HilalVM) {
 
 @Composable
 fun SettingsScreen(vm: HilalVM) {
+    val ctx = LocalContext.current
     var url by remember(vm.adhanUrl) { mutableStateOf(vm.adhanUrl) }
 
     Column(Modifier.fillMaxSize().padding(16.dp)) {
-        Text("City", fontSize = 20.sp, color = Color.White)
+        Text(stringResource(R.string.settings_language), fontSize = 20.sp, color = Color.White)
         Spacer(Modifier.height(10.dp))
-        LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            itemsIndexed(CITIES) { i, c ->
-                val selected = i == vm.cityIndex
-                Row(
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Lang.OPTIONS.forEach { (code, name) ->
+                val selected = vm.lang == code
+                Box(
                     Modifier
-                        .fillMaxWidth()
-                        .glass(RoundedCornerShape(18.dp), Color.White, if (selected) 0.22f else 0.07f)
-                        .clickable { vm.selectCity(i) }
-                        .padding(horizontal = 16.dp, vertical = 14.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                        .weight(1f)
+                        .glass(RoundedCornerShape(50), Color.White, if (selected) 0.22f else 0.07f)
+                        .clickable {
+                            if (!selected) {
+                                vm.setLanguage(code)
+                                (ctx as? Activity)?.recreate()
+                            }
+                        }
+                        .padding(vertical = 12.dp),
+                    contentAlignment = Alignment.Center,
                 ) {
-                    Text(c.display, fontSize = 17.sp, color = Color.White)
-                    if (selected) Text("✓", fontSize = 17.sp, color = Color.White)
+                    Text(name, fontSize = 15.sp, color = Color.White)
                 }
             }
         }
 
+        Spacer(Modifier.height(18.dp))
+        Text(stringResource(R.string.settings_city), fontSize = 20.sp, color = Color.White)
+        Spacer(Modifier.height(10.dp))
+        LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            itemsIndexed(CITIES) { i, c ->
+                SelectRow(c.display, selected = i == vm.cityIndex) { vm.selectCity(i) }
+            }
+        }
+
         Spacer(Modifier.height(14.dp))
-        Text("Adhan audio (link to an .mp3 you have the right to use)", fontSize = 14.sp, color = Color.White)
+        Text(stringResource(R.string.settings_adhan), fontSize = 14.sp, color = Color.White)
         Spacer(Modifier.height(8.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             BasicTextField(
@@ -342,11 +385,17 @@ fun SettingsScreen(vm: HilalVM) {
                     .padding(12.dp),
             )
             Spacer(Modifier.width(8.dp))
-            GlassPill("Save") { vm.saveAdhan(url) }
+            GlassPill(stringResource(R.string.save)) { vm.saveAdhan(url) }
+        }
+        Spacer(Modifier.height(8.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            GlassPill(stringResource(R.string.test)) {
+                AdhanPlayer.play(ctx.applicationContext, url.trim())
+            }
         }
         Spacer(Modifier.height(6.dp))
         Text(
-            "Leave it empty to use the phone's notification sound.",
+            stringResource(R.string.settings_adhan_note),
             fontSize = 12.sp,
             color = Color.White.copy(alpha = 0.5f),
         )

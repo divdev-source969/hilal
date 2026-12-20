@@ -8,17 +8,16 @@ import android.content.Context
 import android.content.Intent
 import android.media.AudioAttributes
 import android.media.MediaPlayer
-import android.os.Build
 import java.time.LocalDate
 
-/** Fires at each prayer time: shows the notification and, if set, plays the adhan from the saved link. */
+/** Fires at each prayer time: shows the notification and plays the adhan. */
 class PrayerReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
         val name = intent.getStringExtra("name") ?: return
         val time = intent.getStringExtra("time") ?: ""
         val url = ctx.getSharedPreferences("hilal", Context.MODE_PRIVATE).getString("adhan", "") ?: ""
-        Notifier.show(ctx, name, time, silent = url.isNotBlank())
-        if (url.isNotBlank()) AdhanPlayer.play(url)
+        Notifier.show(ctx, name, time)
+        AdhanPlayer.play(ctx, url)
     }
 }
 
@@ -42,63 +41,68 @@ class BootReceiver : BroadcastReceiver() {
 object Notifier {
     private const val CHANNEL = "adhan"
 
-    fun show(ctx: Context, name: String, time: String, silent: Boolean) {
-        val nm = ctx.getSystemService(NotificationManager::class.java) ?: return
+    /** [key] is the prayer key from the data ("Fajr", ...); the text is shown in the app language. */
+    fun show(ctx: Context, key: String, time: String) {
+        val c = Lang.wrap(ctx)
+        val nm = c.getSystemService(NotificationManager::class.java) ?: return
         if (nm.getNotificationChannel(CHANNEL) == null) {
             nm.createNotificationChannel(
-                NotificationChannel(CHANNEL, "Adhan", NotificationManager.IMPORTANCE_HIGH).apply {
-                    description = "Prayer time alerts"
+                NotificationChannel(CHANNEL, c.getString(R.string.notif_channel), NotificationManager.IMPORTANCE_HIGH).apply {
+                    description = c.getString(R.string.notif_channel_desc)
                 }
             )
         }
-        val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            Notification.Builder(ctx, CHANNEL)
-        } else {
-            @Suppress("DEPRECATION") Notification.Builder(ctx)
-        }
-        val n = builder
+        val label = c.getString(prayerRes(key))
+        val n = Notification.Builder(c, CHANNEL)
             .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
-            .setContentTitle("$name · $time")
-            .setContentText("It's time for $name")
+            .setContentTitle(c.getString(R.string.notif_title, label, time))
+            .setContentText(c.getString(R.string.notif_text, label))
             .setCategory(Notification.CATEGORY_ALARM)
             .setAutoCancel(true)
-            .apply { if (silent) setSound(null) }
+            .setSound(null) // the adhan audio plays instead
             .build()
         try {
-            nm.notify(name.hashCode(), n)
+            nm.notify(key.hashCode(), n)
         } catch (_: SecurityException) {
             // Notification permission not granted yet.
         }
     }
 }
 
-/** Plays the adhan from an online link. Streams it, so it needs internet at prayer time. */
+/** Plays the adhan: the link the user saved, or the built-in recording when no link is set. */
 object AdhanPlayer {
     private var player: MediaPlayer? = null
 
-    fun play(url: String) {
+    fun play(ctx: Context, url: String) {
         try {
             player?.release()
-            player = MediaPlayer().apply {
-                setAudioAttributes(
-                    AudioAttributes.Builder()
-                        .setUsage(AudioAttributes.USAGE_ALARM)
-                        .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
-                        .build()
-                )
-                setDataSource(url)
-                setOnPreparedListener { it.start() }
-                setOnCompletionListener {
-                    it.release()
-                    player = null
+            player = null
+            val mp = MediaPlayer()
+            mp.setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_ALARM)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                    .build()
+            )
+            if (url.isBlank()) {
+                ctx.resources.openRawResourceFd(R.raw.adhan).use { fd ->
+                    mp.setDataSource(fd.fileDescriptor, fd.startOffset, fd.length)
                 }
-                setOnErrorListener { mp, _, _ ->
-                    mp.release()
-                    player = null
-                    true
-                }
-                prepareAsync()
+            } else {
+                mp.setDataSource(url)
             }
+            mp.setOnPreparedListener { it.start() }
+            mp.setOnCompletionListener {
+                it.release()
+                if (player === it) player = null
+            }
+            mp.setOnErrorListener { m, _, _ ->
+                m.release()
+                if (player === m) player = null
+                true
+            }
+            player = mp
+            mp.prepareAsync()
         } catch (_: Exception) {
             player = null
         }

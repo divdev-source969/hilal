@@ -13,9 +13,19 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.YearMonth
+import java.util.Locale
+
+enum class LoadStatus { LOADING, NEED_INTERNET, READY }
 
 class HilalVM(private val app: Application) : AndroidViewModel(app) {
     private val prefs = app.getSharedPreferences("hilal", Context.MODE_PRIVATE)
+
+    var setupDone by mutableStateOf(prefs.getBoolean("setup_done", false))
+        private set
+
+    var lang by mutableStateOf(Lang.code(app))
+        private set
+    val locale: Locale get() = Lang.locale(lang)
 
     var cityIndex by mutableIntStateOf(prefs.getInt("city", 0).coerceIn(0, CITIES.lastIndex))
         private set
@@ -27,7 +37,7 @@ class HilalVM(private val app: Application) : AndroidViewModel(app) {
         private set
     var lng by mutableStateOf(0.0)
         private set
-    var status by mutableStateOf("Loading prayer times…")
+    var status by mutableStateOf(LoadStatus.LOADING)
         private set
     var calMonth by mutableStateOf(YearMonth.now(Alarms.ZONE))
         private set
@@ -35,23 +45,23 @@ class HilalVM(private val app: Application) : AndroidViewModel(app) {
         private set
 
     init {
-        reload()
+        if (setupDone) reload()
     }
 
     fun reload() {
         viewModelScope.launch {
-            status = "Loading prayer times…"
+            status = LoadStatus.LOADING
             val y = LocalDate.now(Alarms.ZONE).year
             val pack = withContext(Dispatchers.IO) { PrayerRepo.load(app, city, listOf(y, y + 1)) }
             if (pack == null) {
                 days = emptyList()
-                status = "No prayer times yet. Connect to the internet once."
+                status = LoadStatus.NEED_INTERNET
                 return@launch
             }
             days = pack.days
             lat = pack.lat
             lng = pack.lng
-            status = ""
+            status = LoadStatus.READY
             withContext(Dispatchers.IO) { Alarms.scheduleAll(app, pack.days) }
         }
     }
@@ -60,6 +70,16 @@ class HilalVM(private val app: Application) : AndroidViewModel(app) {
         prefs.edit().putInt("city", i).apply()
         cityIndex = i
         reload()
+    }
+
+    fun setLanguage(code: String) {
+        prefs.edit().putString("lang", code).apply()
+        lang = code
+    }
+
+    fun finishSetup() {
+        prefs.edit().putBoolean("setup_done", true).apply()
+        setupDone = true
     }
 
     fun saveAdhan(url: String) {

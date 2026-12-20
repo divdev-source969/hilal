@@ -5,7 +5,7 @@ import java.time.LocalDate
 
 data class City(val display: String, val api: String)
 
-/** Algerian wilayas. [api] is the city name Aladhan understands. */
+/** All 58 wilayas. [api] is the city name Aladhan understands. */
 val CITIES: List<City> = listOf(
     City("Alger", "Algiers"),
     City("Adrar", "Adrar"),
@@ -55,9 +55,29 @@ val CITIES: List<City> = listOf(
     City("Aïn Témouchent", "Ain Temouchent"),
     City("Ghardaïa", "Ghardaia"),
     City("Relizane", "Relizane"),
+    City("Timimoun", "Timimoun"),
+    City("Bordj Badji Mokhtar", "Bordj Badji Mokhtar"),
+    City("Ouled Djellal", "Ouled Djellal"),
+    City("Béni Abbès", "Beni Abbes"),
+    City("In Salah", "In Salah"),
+    City("In Guezzam", "In Guezzam"),
+    City("Touggourt", "Touggourt"),
+    City("Djanet", "Djanet"),
+    City("El M'Ghair", "El Meghaier"),
+    City("El Menia", "El Menia"),
 )
 
 val PRAYERS = listOf("Fajr", "Dhuhr", "Asr", "Maghrib", "Isha")
+
+/** The translated label for a prayer key used in the data ("Fajr", "Sunrise", ...). */
+fun prayerRes(key: String): Int = when (key) {
+    "Sunrise" -> R.string.prayer_sunrise
+    "Dhuhr" -> R.string.prayer_dhuhr
+    "Asr" -> R.string.prayer_asr
+    "Maghrib" -> R.string.prayer_maghrib
+    "Isha" -> R.string.prayer_isha
+    else -> R.string.prayer_fajr
+}
 
 /** One day of times in Algeria local time ("HH:mm" strings). */
 data class DayTimes(val date: LocalDate, val times: Map<String, String>, val hijri: String)

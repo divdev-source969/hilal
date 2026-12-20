@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">هلال</string>
+
+    <string name="tab_today">اليوم</string>
+    <string name="tab_calendar">التقويم</string>
+    <string name="tab_qibla">القبلة</string>
+    <string name="tab_settings">الإعدادات</string>
+
+    <string name="next_prayer">الصلاة القادمة: %1$s في %2$s</string>
+    <string name="loading">جارٍ تحميل أوقات الصلاة…</string>
+    <string name="need_internet">لا توجد أوقات صلاة بعد. اتصل بالإنترنت مرة واحدة.</string>
+    <string name="no_times">لا توجد أوقات صلاة</string>
+    <string name="calendar_empty">لا توجد أوقات لهذا الشهر</string>
+
+    <string name="qibla_title">القبلة</string>
+    <string name="qibla_status">%1$s° من الشمال · %2$s</string>
+    <string name="qibla_connect">اتصل بالإنترنت مرة واحدة لتحديد القبلة</string>
+    <string name="qibla_hint">أدر الهاتف حتى يشير الخط إلى الأعلى</string>
+
+    <string name="settings_city">المدينة</string>
+    <string name="settings_language">اللغة</string>
+    <string name="settings_adhan">رابط صوت الأذان (اختياري، ملف mp3 تملك حق استخدامه)</string>
+    <string name="settings_adhan_note">اتركه فارغاً لتشغيل الأذان المدمج عند كل وقت صلاة.</string>
+    <string name="save">حفظ</string>
+    <string name="test">تجربة</string>
+
+    <string name="back">رجوع</string>
+    <string name="continue_label">متابعة</string>
+    <string name="start">ابدأ</string>
+    <string name="onb_city_title">في أي مدينة تقيم؟</string>
+    <string name="onb_city_sub">اختر ولايتك. يمكنك تغييرها لاحقاً من الإعدادات.</string>
+    <string name="onb_lang_title">ما اللغة التي تتحدثها؟</string>
+    <string name="onb_lang_sub">يمكنك تغييرها لاحقاً من الإعدادات.</string>
+
+    <string name="prayer_fajr">الفجر</string>
+    <string name="prayer_sunrise">الشروق</string>
+    <string name="prayer_dhuhr">الظهر</string>
+    <string name="prayer_asr">العصر</string>
+    <string name="prayer_maghrib">المغرب</string>
+    <string name="prayer_isha">العشاء</string>
+
+    <string name="notif_channel">الأذان</string>
+    <string name="notif_channel_desc">تنبيهات أوقات الصلاة</string>
+    <string name="notif_title">%1$s · %2$s</string>
+    <string name="notif_text">حان وقت %1$s</string>
+</resources>
